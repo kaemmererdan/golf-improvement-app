@@ -5,6 +5,11 @@ export default function DrillGenerator() {
   const [drills, setDrills] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [savedDrills, setSavedDrills] = useState(() => {
+    const saved = localStorage.getItem("savedDrills");
+    return saved ? JSON.parse(saved) : [];
+  });
+  const [showSaved, setShowSaved] = useState(false);
 
   const generateDrills = async () => {
     if (!problem.trim()) return;
@@ -58,6 +63,22 @@ Respond ONLY with a JSON array, no other text, in this exact format:
     }
   };
 
+  const saveDrill = (drill) => {
+    const alreadySaved = savedDrills.some((d) => d.name === drill.name);
+    if (alreadySaved) return;
+    const updated = [drill, ...savedDrills];
+    setSavedDrills(updated);
+    localStorage.setItem("savedDrills", JSON.stringify(updated));
+  };
+
+  const deleteSaved = (name) => {
+    const updated = savedDrills.filter((d) => d.name !== name);
+    setSavedDrills(updated);
+    localStorage.setItem("savedDrills", JSON.stringify(updated));
+  };
+
+  const isSaved = (drill) => savedDrills.some((d) => d.name === drill.name);
+
   return (
     <div>
       <div className="card">
@@ -97,6 +118,78 @@ Respond ONLY with a JSON array, no other text, in this exact format:
               <p style={{ marginTop: "10px" }}>
                 <strong style={{ color: "#7dc87d" }}>💡 Tip:</strong> {drill.tip}
               </p>
+              <button
+                onClick={() => saveDrill(drill)}
+                disabled={isSaved(drill)}
+                style={{
+                  marginTop: "12px",
+                  background: isSaved(drill) ? "transparent" : "#7dc87d",
+                  border: "1px solid #7dc87d",
+                  color: isSaved(drill) ? "#7dc87d" : "#1a2e1a",
+                  padding: "6px 14px",
+                  borderRadius: "4px",
+                  cursor: isSaved(drill) ? "default" : "pointer",
+                  fontSize: "0.85rem",
+                  fontFamily: "Georgia, serif"
+                }}
+              >
+                {isSaved(drill) ? "✅ Saved" : "⭐ Save Drill"}
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {savedDrills.length > 0 && (
+        <div style={{ marginTop: "30px" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
+            <h2 style={{ color: "#7dc87d" }}>⭐ Saved Drills ({savedDrills.length})</h2>
+            <button
+              onClick={() => setShowSaved(!showSaved)}
+              style={{
+                background: "transparent",
+                border: "1px solid #7dc87d",
+                color: "#7dc87d",
+                padding: "6px 14px",
+                borderRadius: "4px",
+                cursor: "pointer",
+                fontFamily: "Georgia, serif"
+              }}
+            >
+              {showSaved ? "Hide" : "Show"}
+            </button>
+          </div>
+
+          {showSaved && savedDrills.map((drill, i) => (
+            <div className="drill-card" key={i}>
+              <h3>{drill.name}</h3>
+              <p><strong style={{ color: "#7dc87d" }}>Goal:</strong> {drill.goal}</p>
+              <p><strong style={{ color: "#7dc87d" }}>Duration:</strong> {drill.duration}</p>
+              <p><strong style={{ color: "#7dc87d" }}>Steps:</strong></p>
+              <ol style={{ paddingLeft: "20px", marginTop: "6px" }}>
+                {drill.steps.map((step, j) => (
+                  <li key={j} style={{ marginBottom: "4px" }}>{step}</li>
+                ))}
+              </ol>
+              <p style={{ marginTop: "10px" }}>
+                <strong style={{ color: "#7dc87d" }}>💡 Tip:</strong> {drill.tip}
+              </p>
+              <button
+                onClick={() => deleteSaved(drill.name)}
+                style={{
+                  marginTop: "12px",
+                  background: "transparent",
+                  border: "1px solid #ff6b6b",
+                  color: "#ff6b6b",
+                  padding: "6px 14px",
+                  borderRadius: "4px",
+                  cursor: "pointer",
+                  fontSize: "0.85rem",
+                  fontFamily: "Georgia, serif"
+                }}
+              >
+                Remove
+              </button>
             </div>
           ))}
         </div>
